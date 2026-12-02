@@ -1,0 +1,2319 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Café App · Cafetería UPSLP</title>
+  <style>
+    /* =====================================================================
+       PALETAS OFICIALES Y TOKENS DE DISEÑO
+       Sea Breeze:     #E0F7FA, #B2EBE2, #4DB6AC, #00796B (Estudiante)
+       Lavender Dream: #F3E8FF, #DCCBFF, #B794F4, #805AD5 (Profesor)
+       Ocean Depths:   #E3F2FD, #90CAF9, #42A5F5, #1565C0 (Cocina / Barra)
+       ===================================================================== */
+    :root {
+      --sea-50: #E0F7FA; --sea-200: #B2EBE2; --sea-400: #4DB6AC; --sea-700: #00796B;
+      --lav-50: #F3E8FF; --lav-200: #DCCBFF; --lav-400: #B794F4; --lav-600: #805AD5;
+      --oce-50: #E3F2FD; --oce-200: #90CAF9; --oce-400: #42A5F5; --oce-700: #1565C0;
+
+      --bg: #F8FAFC;
+      --surface: #FFFFFF;
+      --text: #1E293B;
+      --muted: #64748B;
+      --border: #E2E8F0;
+
+      --accent-50: var(--sea-50);
+      --accent-200: var(--sea-200);
+      --accent-400: var(--sea-400);
+      --accent-700: var(--sea-700);
+
+      --radius-sm: 12px;
+      --radius-md: 18px;
+      --radius-lg: 24px;
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 10px 28px rgba(15, 23, 42, 0.10);
+      --shadow-lg: 0 24px 60px rgba(15, 23, 42, 0.18);
+    }
+
+    body[data-role="student"] {
+      --accent-50: var(--sea-50); --accent-200: var(--sea-200);
+      --accent-400: var(--sea-400); --accent-700: var(--sea-700);
+    }
+    body[data-role="professor"] {
+      --accent-50: var(--lav-50); --accent-200: var(--lav-200);
+      --accent-400: var(--lav-400); --accent-700: var(--lav-600);
+    }
+    body[data-role="kitchen"] {
+      --accent-50: var(--oce-50); --accent-200: var(--oce-200);
+      --accent-400: var(--oce-400); --accent-700: var(--oce-700);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+      height: 100vh;
+      height: 100dvh;
+    }
+
+    button, input, select { font-family: inherit; }
+    button { cursor: pointer; border: none; background: none; }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .hidden { display: none !important; }
+
+    /* =====================================================================
+       ANIMACIONES
+       ===================================================================== */
+    @keyframes logoZoomIn {
+      0% { opacity: 0; transform: scale(0.76) translateY(16px); }
+      70% { opacity: 1; transform: scale(1.03) translateY(-2px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @keyframes loadingBarFill {
+      0% { width: 0%; }
+      45% { width: 58%; }
+      100% { width: 100%; }
+    }
+    @keyframes floatSteam {
+      0%, 100% { transform: translateY(0); opacity: 0.65; }
+      50% { transform: translateY(-5px); opacity: 1; }
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes sheetUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+    @keyframes laserScan {
+      0% { top: 10%; }
+      50% { top: 86%; }
+      100% { top: 10%; }
+    }
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.25); opacity: 0.6; }
+    }
+
+    .animate-logo-in { animation: logoZoomIn 0.8s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .animate-loading-bar { animation: loadingBarFill 2.1s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+    .animate-steam { animation: floatSteam 2s ease-in-out infinite; }
+    .view-anim { animation: fadeSlideUp 0.22s ease-out; }
+    .pulse-dot { animation: pulseDot 1.6s ease-in-out infinite; }
+
+    /* =====================================================================
+       SELECTOR DE PREVISUALIZACIÓN (AUTO / CELULAR / PC)
+       ===================================================================== */
+    #preview-switcher {
+      position: fixed;
+      top: 10px;
+      right: 12px;
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px;
+      box-shadow: var(--shadow-sm);
+    }
+    #preview-switcher button {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      color: var(--muted);
+      transition: all 0.18s;
+    }
+    #preview-switcher button.active {
+      background: var(--accent-700);
+      color: #fff;
+    }
+
+    /* =====================================================================
+       SPLASH SCREEN (#FAFAFA)
+       ===================================================================== */
+    #splash-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: #FAFAFA;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      transition: opacity 0.55s ease, transform 0.55s ease;
+    }
+    #splash-screen.splash-hide {
+      opacity: 0;
+      transform: scale(1.05);
+      pointer-events: none;
+    }
+    .splash-bar-track {
+      margin-top: 22px;
+      width: 220px;
+      height: 8px;
+      background: var(--sea-50);
+      border: 1px solid var(--sea-200);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .splash-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--sea-400), var(--lav-600), var(--oce-400));
+    }
+
+    /* =====================================================================
+       PANTALLA DE INICIO DE SESIÓN ÚNICO CON USUARIO Y CONTRASEÑA
+       ===================================================================== */
+    #login-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: linear-gradient(145deg, #F8FAFC 0%, #E0F7FA 48%, #F3E8FF 100%);
+      overflow-y: auto;
+      padding: 58px 18px 32px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .login-card {
+      width: 100%;
+      max-width: 440px;
+      background: #fff;
+      border-radius: 28px;
+      padding: 28px 24px;
+      border: 2px solid var(--border);
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+      transition: border-color 0.25s ease;
+    }
+    .login-chip {
+      padding: 7px 11px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: #F8FAFC;
+      color: #334155;
+      transition: all 0.16s;
+    }
+    .login-chip:hover {
+      transform: translateY(-1px);
+      background: #EFF6FF;
+      border-color: #90CAF9;
+    }
+    .pass-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .pass-wrap input {
+      padding-right: 44px;
+    }
+    .pass-toggle {
+      position: absolute;
+      right: 10px;
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      color: #64748B;
+      transition: background 0.15s;
+    }
+    .pass-toggle:hover { background: #E2E8F0; }
+
+    .login-error {
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: #FEF2F2;
+      border: 1px solid #FECACA;
+      color: #B91C1C;
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .role-input {
+      width: 100%;
+      padding: 11px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      font-size: 14px;
+      color: var(--text);
+      outline: none;
+      background: #F8FAFC;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .role-input:focus { border-color: var(--accent-400); background: #fff; }
+
+    /* =====================================================================
+       NOTIFICACIÓN PUSH (TOAST SUPERIOR)
+       ===================================================================== */
+    #push-toast {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translate(-50%, -150%);
+      opacity: 0;
+      z-index: 90;
+      width: 92%;
+      max-width: 440px;
+      transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+      pointer-events: none;
+    }
+    #push-toast.show {
+      transform: translate(-50%, 0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .toast-box {
+      background: rgba(255, 255, 255, 0.97);
+      backdrop-filter: blur(10px);
+      border-radius: 18px;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-left: 5px solid var(--oce-700);
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    /* =====================================================================
+       MOTOR DE DISEÑO DUAL: CELULAR (<900px) VS COMPUTADORA (>=900px)
+       ===================================================================== */
+    body[data-layout="mobile"] .desktop-only { display: none !important; }
+    body[data-layout="desktop"] .mobile-only { display: none !important; }
+
+    body[data-preview-frame="true"] {
+      background: linear-gradient(135deg, #E0F7FA 0%, #F3E8FF 50%, #E3F2FD 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 48px 16px 18px;
+    }
+    body[data-preview-frame="true"] #app-root {
+      width: 412px;
+      max-width: 100%;
+      height: 820px;
+      max-height: calc(100vh - 66px);
+      border-radius: 34px;
+      border: 7px solid #FFFFFF;
+      box-shadow: 0 28px 65px -12px rgba(0, 121, 107, 0.25);
+      overflow: hidden;
+      position: relative;
+    }
+    body[data-layout="mobile"]:not([data-preview-frame="true"]) #app-root {
+      width: 100%;
+      height: 100dvh;
+      position: relative;
+      overflow: hidden;
+    }
+    body[data-layout="desktop"] #app-root {
+      width: 100%;
+      height: 100vh;
+      display: flex;
+      flex-direction: row;
+      overflow: hidden;
+    }
+
+    #app-root {
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* =====================================================================
+       ZONAS DEL DASHBOARD (PC) Y APP MÓVIL (CELULAR)
+       ===================================================================== */
+    .sidebar {
+      width: 265px;
+      flex-shrink: 0;
+      background: #fff;
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 18px 16px;
+      height: 100%;
+    }
+    .right-panel {
+      width: 375px;
+      flex-shrink: 0;
+      background: #fff;
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      padding-top: 48px;
+    }
+    .center-col {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      overflow: hidden;
+      position: relative;
+    }
+    .main-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      padding-bottom: 92px;
+    }
+    body[data-layout="desktop"] .main-scroll {
+      padding: 24px 28px 36px;
+    }
+
+    .mobile-header {
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      padding: 12px 14px 10px;
+      flex-shrink: 0;
+      z-index: 10;
+    }
+    .mobile-nav {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid var(--border);
+      padding: 8px 6px;
+      display: flex;
+      justify-content: space-around;
+      z-index: 20;
+    }
+    .mobile-nav button {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      padding: 6px 12px;
+      border-radius: 14px;
+      color: #94A3B8;
+      font-size: 11px;
+      font-weight: 600;
+      transition: all 0.18s;
+    }
+    .mobile-nav button.active {
+      color: var(--accent-700);
+      background: var(--accent-50);
+      font-weight: 700;
+    }
+
+    .side-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 14px;
+      border-radius: 14px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: #475569;
+      transition: all 0.16s;
+      margin-bottom: 4px;
+    }
+    .side-btn:hover { background: #F1F5F9; }
+    .side-btn.active {
+      background: var(--accent-50);
+      color: var(--accent-700);
+      font-weight: 700;
+    }
+
+    /* =====================================================================
+       COMPONENTES REUTILIZABLES (TARJETAS, BADGES, BOTONES, MODALES)
+       ===================================================================== */
+    .card {
+      background: #fff;
+      border: 1px solid #EEF2F6;
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .badge-sea { background: var(--sea-50); color: var(--sea-700); }
+    .badge-lav { background: var(--lav-50); color: var(--lav-600); }
+    .badge-oce { background: var(--oce-50); color: var(--oce-700); }
+    .badge-gray { background: #E2E8F0; color: #64748B; }
+    .badge-warn { background: #FEF3C7; color: #B45309; }
+    .badge-ok { background: #DCFCE7; color: #15803D; }
+
+    .btn-primary {
+      background: var(--accent-700);
+      color: #fff;
+      font-weight: 700;
+      font-size: 13px;
+      padding: 11px 16px;
+      border-radius: 14px;
+      transition: opacity 0.15s, transform 0.12s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn-primary:hover { opacity: 0.93; }
+    .btn-primary:active { transform: scale(0.98); }
+
+    .btn-soft {
+      background: var(--accent-50);
+      color: var(--accent-700);
+      font-weight: 700;
+      font-size: 12px;
+      padding: 8px 12px;
+      border-radius: 12px;
+      transition: background 0.15s;
+    }
+    .btn-soft:hover { background: var(--accent-200); }
+
+    .menu-grid-desktop {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 16px;
+    }
+    .menu-list-mobile {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .cat-strip {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 2px 0 4px;
+    }
+    .cat-pill {
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: #475569;
+      transition: all 0.15s;
+    }
+    .cat-pill.active {
+      background: var(--accent-700);
+      color: #fff;
+      border-color: var(--accent-700);
+    }
+
+    /* Modales y Bottom Sheet */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    body[data-layout="mobile"] .modal-backdrop {
+      align-items: flex-end;
+      padding: 0;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 440px;
+      background: #fff;
+      border-radius: 26px;
+      padding: 22px;
+      box-shadow: var(--shadow-lg);
+      max-height: 90vh;
+      overflow-y: auto;
+      animation: fadeSlideUp 0.2s ease-out;
+    }
+    body[data-layout="mobile"] .modal-card {
+      max-width: 100%;
+      border-radius: 26px 26px 0 0;
+      animation: sheetUp 0.24s ease-out;
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: #F8FAFC;
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .check-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: #15803D;
+    }
+
+    /* =====================================================================
+       VISOR DE ESCÁNER QR ANIMADO (COCINA / BARRA)
+       ===================================================================== */
+    .scanner-visor {
+      position: relative;
+      width: 100%;
+      height: 200px;
+      border-radius: 20px;
+      background: #0F172A;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid var(--oce-400);
+    }
+    .scanner-visor video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .scanner-frame {
+      position: relative;
+      width: 136px;
+      height: 136px;
+      border: 2px solid rgba(144, 202, 249, 0.55);
+      border-radius: 16px;
+      z-index: 2;
+      box-shadow: 0 0 0 999px rgba(15, 23, 42, 0.45);
+    }
+    .scanner-laser {
+      position: absolute;
+      left: 6px;
+      right: 6px;
+      height: 3px;
+      background: #42A5F5;
+      box-shadow: 0 0 12px #42A5F5, 0 0 24px #90CAF9;
+      border-radius: 99px;
+      animation: laserScan 2.2s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body data-layout="desktop" data-role="student">
+
+  <!-- ===================================================================== -->
+  <!-- SELECTOR FLOTANTE: AUTO | CELULAR | PC                                -->
+  <!-- ===================================================================== -->
+  <div id="preview-switcher" aria-label="Selector de diseño">
+    <button id="sw-auto" class="active" onclick="setPreviewMode('auto')">Auto</button>
+    <button id="sw-mobile" onclick="setPreviewMode('mobile')">📱 Celular</button>
+    <button id="sw-desktop" onclick="setPreviewMode('desktop')">💻 PC</button>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 1. PANTALLA DE CARGA (SPLASH SCREEN EN #FAFAFA)                       -->
+  <!-- ===================================================================== -->
+  <div id="splash-screen">
+    <div id="splash-logo-wrap" class="animate-logo-in" style="display:flex;flex-direction:column;align-items:center;">
+      <!-- Logotipo ilustrado en SVG de CAFÉ APP -->
+      <svg viewBox="0 0 320 290" style="width:255px;height:auto;filter:drop-shadow(0 6px 14px rgba(0,121,107,0.12));" xmlns="http://www.w3.org/2000/svg" aria-label="Logotipo Café App">
+        <!-- Granos de café -->
+        <g fill="#8D5524" stroke="#4A2C11" stroke-width="2.5">
+          <ellipse cx="82" cy="78" rx="9" ry="6" transform="rotate(-25 82 78)"/>
+          <path d="M76 75 Q82 78 88 81" fill="none" stroke="#4A2C11" stroke-width="1.8"/>
+          <ellipse cx="36" cy="208" rx="9" ry="6" transform="rotate(35 36 208)"/>
+          <path d="M31 204 Q36 208 41 212" fill="none" stroke="#4A2C11" stroke-width="1.8"/>
+          <ellipse cx="105" cy="264" rx="9" ry="6" transform="rotate(20 105 264)"/>
+          <path d="M99 262 Q105 264 111 266" fill="none" stroke="#4A2C11" stroke-width="1.8"/>
+          <ellipse cx="288" cy="215" rx="9" ry="6" transform="rotate(-35 288 215)"/>
+          <path d="M282 218 Q288 215 294 212" fill="none" stroke="#4A2C11" stroke-width="1.8"/>
+        </g>
+
+        <!-- Vapor animado -->
+        <path class="animate-steam" d="M132 45 Q126 35 134 25" fill="none" stroke="#4DB6AC" stroke-width="3.5" stroke-linecap="round"/>
+        <path class="animate-steam" d="M282 145 Q292 125 284 105" fill="none" stroke="#B794F4" stroke-width="3.5" stroke-linecap="round"/>
+
+        <!-- Smartphone detrás -->
+        <g transform="rotate(10 205 90)">
+          <rect x="165" y="34" width="76" height="115" rx="14" fill="#6D5D57" stroke="#3E322E" stroke-width="3"/>
+          <rect x="171" y="42" width="64" height="99" rx="9" fill="#F8FAFC"/>
+          <rect x="193" y="42" width="20" height="5" rx="2.5" fill="#3E322E"/>
+          <rect x="178" y="60" width="24" height="24" rx="5" fill="#DCCBFF"/>
+          <rect x="207" y="64" width="22" height="4" rx="2" fill="#B2EBE2"/>
+          <rect x="207" y="73" width="16" height="4" rx="2" fill="#90CAF9"/>
+          <rect x="178" y="92" width="51" height="12" rx="4" fill="#B794F4"/>
+        </g>
+
+        <!-- Vaso de café con manga y grano verde -->
+        <g transform="rotate(-4 140 90)">
+          <polygon points="112,68 168,68 161,134 119,134" fill="#FFFFFF" stroke="#4A3B36" stroke-width="3" stroke-linejoin="round"/>
+          <polygon points="114,84 166,84 163,114 117,114" fill="#D7B899" stroke="#4A3B36" stroke-width="2.5"/>
+          <ellipse cx="140" cy="99" rx="7" ry="10" transform="rotate(20 140 99)" fill="#4DB6AC" stroke="#00796B" stroke-width="2"/>
+          <path d="M137 92 Q140 99 143 106" fill="none" stroke="#00796B" stroke-width="1.8"/>
+          <rect x="106" y="60" width="68" height="10" rx="4" fill="#7D6B65" stroke="#3E322E" stroke-width="2.8"/>
+          <path d="M113 60 L118 52 L162 52 L167 60 Z" fill="#63534E" stroke="#3E322E" stroke-width="2.8" stroke-linejoin="round"/>
+        </g>
+
+        <!-- Croissant dorado -->
+        <g transform="translate(8, 12)">
+          <path d="M98 92 C60 80, 32 106, 36 134 C40 160, 74 170, 98 152 C84 144, 78 134, 80 122 C82 110, 88 100, 98 92 Z" fill="#F6C36B" stroke="#8C5A1C" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M62 94 C54 110, 54 134, 64 156" fill="none" stroke="#8C5A1C" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M80 96 C70 112, 70 132, 80 148" fill="none" stroke="#8C5A1C" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M44 114 C48 124, 48 136, 44 146" fill="none" stroke="#8C5A1C" stroke-width="2.5" stroke-linecap="round"/>
+        </g>
+
+        <!-- Letras CAFÉ (Sea Breeze) -->
+        <g font-family="system-ui, -apple-system, sans-serif" font-weight="900" font-size="58">
+          <text x="115" y="160" fill="#00796B" stroke="#005B4F" stroke-width="3" paint-order="stroke">C</text>
+          <text x="155" y="160" fill="#269A8E" stroke="#005B4F" stroke-width="3" paint-order="stroke">A</text>
+          <text x="198" y="160" fill="#4DB6AC" stroke="#00796B" stroke-width="3" paint-order="stroke">F</text>
+          <text x="234" y="160" fill="#7CE0D3" stroke="#00796B" stroke-width="3" paint-order="stroke">É</text>
+          <rect x="247" y="96" width="22" height="9" rx="4.5" transform="rotate(-30 247 96)" fill="#7CE0D3" stroke="#00796B" stroke-width="2.5"/>
+        </g>
+
+        <!-- Letras APP (Lavender Dream) -->
+        <g font-family="system-ui, -apple-system, sans-serif" font-weight="900" font-size="92">
+          <text x="48" y="254" fill="#805AD5" opacity="0.30">APP</text>
+          <text x="44" y="248" fill="#DCCBFF" stroke="#805AD5" stroke-width="5" paint-order="stroke">A</text>
+          <text x="122" y="248" fill="#B794F4" stroke="#6B46C1" stroke-width="5" paint-order="stroke">P</text>
+          <text x="200" y="248" fill="#A27AEF" stroke="#6B46C1" stroke-width="5" paint-order="stroke">P</text>
+        </g>
+
+        <!-- Reloj dentro de la primera P -->
+        <g transform="translate(159, 206)">
+          <circle cx="0" cy="0" r="18" fill="#FFFFFF" stroke="#6B46C1" stroke-width="3"/>
+          <circle cx="0" cy="-12" r="1.5" fill="#6B46C1"/>
+          <circle cx="12" cy="0" r="1.5" fill="#6B46C1"/>
+          <circle cx="0" cy="12" r="1.5" fill="#6B46C1"/>
+          <circle cx="-12" cy="0" r="1.5" fill="#6B46C1"/>
+          <line x1="0" y1="0" x2="0" y2="-9" stroke="#6B46C1" stroke-width="2.5" stroke-linecap="round"/>
+          <line x1="0" y1="0" x2="7" y2="-4" stroke="#00796B" stroke-width="2.5" stroke-linecap="round"/>
+          <circle cx="0" cy="0" r="2.2" fill="#6B46C1"/>
+        </g>
+      </svg>
+
+      <span class="badge badge-oce" style="margin-top:8px;font-size:11.5px;padding:5px 12px;">🎓 Cafetería UPSLP</span>
+      <p style="margin-top:8px;font-size:13.5px;font-weight:700;color:#00796B;">Pedidos anticipados · Escaneo QR en barra</p>
+      <div class="splash-bar-track">
+        <div id="splash-progress" class="splash-bar-fill animate-loading-bar"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 2. PANTALLA DE ACCESO: UN SOLO INICIO DE SESIÓN CON VALIDACIÓN        -->
+  <!-- ===================================================================== -->
+  <div id="login-screen" class="hidden">
+    <form id="smart-login-form" class="login-card" onsubmit="handleSmartLogin(event)" novalidate>
+      <div style="text-align:center;">
+        <div style="width:62px;height:62px;margin:0 auto 10px;border-radius:20px;background:linear-gradient(135deg,#00796B,#4DB6AC 55%,#805AD5);color:#fff;display:flex;align-items:center;justify-content:center;font-size:30px;box-shadow:var(--shadow-sm);">☕</div>
+        <span class="badge badge-oce" style="font-size:11px;padding:4px 11px;">Universidad Politécnica de San Luis Potosí</span>
+        <h1 style="font-size:21px;font-weight:900;color:#0F172A;margin-top:10px;line-height:1.25;">
+          Iniciar sesión en <span style="color:#00796B;">Café</span> <span style="color:#805AD5;">App</span>
+        </h1>
+        <p style="font-size:12.5px;color:#64748B;margin-top:4px;">
+          Ingresa tu matrícula (estudiante) o nombre (profesor / cocina) y tu contraseña.
+        </p>
+      </div>
+
+      <!-- Campo Usuario -->
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <label for="login-user-input" style="font-size:12px;font-weight:800;color:#334155;">Usuario (Matrícula o Nombre)</label>
+        <input
+          id="login-user-input"
+          class="role-input"
+          type="text"
+          autocomplete="off"
+          placeholder="Ej. 183361, David o Chef"
+          oninput="updateLoginPreview()"
+        />
+        <!-- Detección en vivo -->
+        <div id="login-role-preview" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;border-radius:14px;background:#F8FAFC;border:1px dashed #CBD5E1;transition:all 0.2s;">
+          <span style="font-size:11.5px;color:#64748B;font-weight:600;">Acceso:</span>
+          <span id="login-role-badge" class="badge badge-gray">Esperando usuario...</span>
+        </div>
+      </div>
+
+      <!-- Campo Contraseña con botón de ojo -->
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <label for="login-pass-input" style="font-size:12px;font-weight:800;color:#334155;">Contraseña</label>
+        <div class="pass-wrap">
+          <input
+            id="login-pass-input"
+            class="role-input"
+            type="password"
+            autocomplete="off"
+            placeholder="Ingresa tu contraseña"
+            oninput="clearLoginError()"
+          />
+          <button type="button" id="pass-eye-btn" class="pass-toggle" onclick="togglePasswordVisibility()" aria-label="Mostrar u ocultar contraseña">👁️</button>
+        </div>
+      </div>
+
+      <!-- Mensaje de error inline (sin alert) -->
+      <div id="login-error-box" class="login-error hidden">
+        <span>⚠️</span>
+        <span id="login-error-text">Usuario o contraseña incorrectos.</span>
+      </div>
+
+      <button id="login-submit-btn" type="submit" class="btn-primary" style="width:100%;padding:13px 16px;font-size:14px;background:#00796B;transition:background 0.25s ease;">
+        Iniciar sesión →
+      </button>
+
+      <!-- 3 chips de acceso rápido para pruebas/presentación -->
+      <div style="border-top:1px solid #F1F5F9;padding-top:13px;">
+        <p style="font-size:11px;font-weight:700;color:#64748B;text-align:center;margin-bottom:9px;">
+          Accesos rápidos de prueba (rellena usuario y contraseña):
+        </p>
+        <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:7px;">
+          <button type="button" onclick="fillQuickCreds('183361','183361')" class="login-chip">🎓 Estudiante: 183361</button>
+          <button type="button" onclick="fillQuickCreds('David','David')" class="login-chip">👨‍🏫 Profesor: David</button>
+          <button type="button" onclick="fillQuickCreds('Chef','Chef')" class="login-chip">👨‍🍳 Cocina: Chef</button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 3. NOTIFICACIÓN PUSH ESTILO UBER EATS                                 -->
+  <!-- ===================================================================== -->
+  <div id="push-toast">
+    <div class="toast-box">
+      <div id="toast-icon" style="width:40px;height:40px;border-radius:12px;background:var(--oce-50);color:var(--oce-700);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;">🔔</div>
+      <div style="flex:1;min-width:0;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-size:10.5px;font-weight:800;text-transform:uppercase;color:var(--oce-700);">Café App · En vivo</span>
+          <span style="font-size:10px;color:#94A3B8;">Ahora</span>
+        </div>
+        <p id="toast-title" style="font-size:13.5px;font-weight:800;color:#0F172A;margin-top:2px;">Actualización</p>
+        <p id="toast-body" style="font-size:12px;color:#475569;margin-top:2px;line-height:1.35;">Detalle del pedido</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 4. CONTENEDOR RAÍZ DE LA APLICACIÓN                                   -->
+  <!-- ===================================================================== -->
+  <div id="app-root" class="hidden">
+
+    <!-- ZONA 1 (SOLO PC): BARRA LATERAL IZQUIERDA -->
+    <aside class="sidebar desktop-only">
+      <div style="display:flex;flex-direction:column;gap:20px;">
+        <div style="display:flex;align-items:center;gap:11px;padding:4px 6px;">
+          <div style="width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,var(--accent-700),var(--accent-400));color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;box-shadow:var(--shadow-sm);">☕</div>
+          <div>
+            <div style="font-size:17px;font-weight:900;line-height:1;color:var(--sea-700);">CAFÉ <span style="color:var(--lav-600);">APP</span></div>
+            <span class="badge badge-oce" style="margin-top:4px;font-size:10px;">Cafetería UPSLP</span>
+          </div>
+        </div>
+
+        <nav id="desktop-side-nav"></nav>
+
+        <div style="border-radius:18px;background:var(--accent-50);border:1px solid var(--accent-200);padding:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-size:10.5px;font-weight:800;text-transform:uppercase;color:var(--accent-700);">Estado Cafetería</span>
+            <span class="pulse-dot" style="width:9px;height:9px;border-radius:50%;background:var(--accent-700);display:inline-block;"></span>
+          </div>
+          <p style="font-size:11.5px;color:#475569;margin-top:6px;">Tiempo estimado actual:</p>
+          <p style="font-size:20px;font-weight:900;color:var(--accent-700);margin-top:2px;">6 – 9 min</p>
+          <p style="font-size:11px;font-weight:600;color:var(--accent-700);margin-top:2px;">⚡ Barra Rápida QR activa</p>
+        </div>
+      </div>
+
+      <!-- Usuario activo + Cerrar sesión -->
+      <div style="border-top:1px solid var(--border);padding-top:14px;">
+        <div style="border-radius:16px;background:var(--accent-50);border:1px solid var(--accent-200);padding:11px;display:flex;align-items:center;gap:10px;">
+          <div id="side-user-icon" style="width:38px;height:38px;border-radius:12px;background:var(--accent-700);color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;">🎓</div>
+          <div style="min-width:0;flex:1;">
+            <p id="side-user-name" style="font-size:12.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Usuario</p>
+            <p id="side-user-sub" style="font-size:10.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Rol UPSLP</p>
+          </div>
+        </div>
+        <button onclick="logoutSession()" class="btn-soft" style="width:100%;margin-top:8px;">
+          🚪 Cerrar sesión
+        </button>
+      </div>
+    </aside>
+
+    <!-- ZONA 2 (CENTRAL): HEADER MÓVIL + VISTAS + BOTTOM NAV MÓVIL -->
+    <div class="center-col">
+      <header class="mobile-header mobile-only">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding-right:155px;">
+          <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+            <div style="width:34px;height:34px;border-radius:11px;background:linear-gradient(135deg,var(--accent-700),var(--accent-400));color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;">☕</div>
+            <div style="min-width:0;">
+              <p style="font-size:10px;color:var(--muted);line-height:1;">Cafetería UPSLP</p>
+              <h1 id="mob-header-title" style="font-size:13.5px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;">Café App</h1>
+            </div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;">
+          <div id="mob-role-pill" class="badge badge-sea" style="font-size:11px;padding:4px 10px;">🎓 Estudiante</div>
+          <button onclick="logoutSession()" class="btn-soft" style="padding:5px 10px;font-size:11px;">🚪 Cerrar sesión</button>
+        </div>
+      </header>
+
+      <main id="main-scroll" class="main-scroll no-scrollbar">
+
+        <!-- VISTA CLIENTE: MENÚ DIGITAL -->
+        <section id="view-menu" class="view-anim hidden" style="display:flex;flex-direction:column;gap:16px;">
+          <div style="border-radius:22px;padding:20px;color:#fff;position:relative;overflow:hidden;background:linear-gradient(135deg,var(--accent-700),var(--accent-400));box-shadow:var(--shadow-sm);">
+            <span id="banner-badge" style="display:inline-block;font-size:10.5px;font-weight:800;background:rgba(255,255,255,0.22);padding:4px 10px;border-radius:999px;">⚡ Barra Rápida QR · UPSLP</span>
+            <h2 style="font-size:20px;font-weight:900;margin-top:8px;line-height:1.2;">Pide desde tu salón y recoge sin hacer fila</h2>
+            <p style="font-size:12.5px;opacity:0.92;margin-top:4px;">Inventario conectado en tiempo real con la cocina de la cafetería.</p>
+            <div style="position:absolute;right:12px;bottom:-10px;font-size:66px;opacity:0.18;pointer-events:none;">🥐</div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <input id="search-input" type="text" oninput="renderMenu()" placeholder="🔍 Buscar café, chilaquiles, molletes, baguette..." class="role-input" style="background:#fff;padding:11px 14px;" />
+            <div id="category-pills" class="cat-strip no-scrollbar"></div>
+          </div>
+
+          <div id="menu-container"></div>
+        </section>
+
+        <!-- VISTA CLIENTE: CARRITO (SOLO CELULAR) -->
+        <section id="view-cart" class="view-anim hidden" style="display:flex;flex-direction:column;gap:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <h2 style="font-size:18px;font-weight:900;">Tu Carrito</h2>
+            <button onclick="clearCart()" id="mob-clear-cart" class="hidden" style="font-size:12px;font-weight:700;color:#E11D48;">Vaciar</button>
+          </div>
+          <div id="mobile-cart-mount"></div>
+        </section>
+
+        <!-- VISTA CLIENTE: SEGUIMIENTO EN VIVO -->
+        <section id="view-order" class="view-anim hidden" style="display:flex;flex-direction:column;gap:14px;max-width:680px;margin:0 auto;width:100%;">
+          <div>
+            <h2 style="font-size:19px;font-weight:900;">Seguimiento en vivo</h2>
+            <p style="font-size:12px;color:var(--muted);">Se actualiza automáticamente cuando Cocina avanza tu orden.</p>
+          </div>
+          <div id="main-tracker-mount"></div>
+        </section>
+
+        <!-- VISTA CLIENTE: PERFIL -->
+        <section id="view-profile" class="view-anim hidden" style="display:flex;flex-direction:column;gap:14px;max-width:640px;margin:0 auto;width:100%;">
+          <div class="card" style="padding:18px;display:flex;align-items:center;gap:14px;">
+            <div id="prof-icon" style="width:54px;height:54px;border-radius:18px;background:var(--accent-700);color:#fff;display:flex;align-items:center;justify-content:center;font-size:26px;">🎓</div>
+            <div style="flex:1;">
+              <h2 id="prof-name" style="font-size:16px;font-weight:900;">Usuario</h2>
+              <p id="prof-sub" style="font-size:12px;color:var(--muted);margin-top:2px;">Detalle</p>
+              <span id="prof-badge" class="badge badge-sea" style="margin-top:6px;">Comunidad UPSLP</span>
+            </div>
+          </div>
+
+          <div class="card" style="padding:16px;display:flex;align-items:center;justify-content:space-between;">
+            <div>
+              <p style="font-size:13px;font-weight:800;">Sonido en notificaciones</p>
+              <p style="font-size:11.5px;color:var(--muted);">Tono suave cuando cocina cambia tu estado</p>
+            </div>
+            <button id="sound-toggle" onclick="toggleSound()" class="btn-soft">🔊 Activado</button>
+          </div>
+
+          <div class="card" style="padding:16px;">
+            <h3 style="font-size:12px;font-weight:800;text-transform:uppercase;color:var(--muted);margin-bottom:10px;">Mis pedidos recientes</h3>
+            <div id="profile-history-mount" style="display:flex;flex-direction:column;gap:8px;"></div>
+          </div>
+
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <button onclick="logoutSession()" class="btn-primary" style="flex:1;">🚪 Cerrar sesión</button>
+            <button onclick="replaySplash()" class="btn-soft" style="flex:1;">✨ Ver Splash Screen</button>
+          </div>
+        </section>
+
+        <!-- VISTA COCINA: 1. PEDIDOS EN VIVO -->
+        <section id="view-kitchen-orders" class="view-anim hidden" style="display:flex;flex-direction:column;gap:16px;">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;">
+            <div>
+              <h2 id="kitchen-greeting-title" style="font-size:20px;font-weight:900;color:var(--oce-700);">👨‍🍳 Chef · Cocina y Barra QR UPSLP</h2>
+              <p style="font-size:12px;color:var(--muted);">Avanza los pedidos para avisar al instante a estudiantes y profesores.</p>
+            </div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <div id="kitchen-stats-pills" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+              <button onclick="resetDemoData()" class="btn-soft" style="font-size:11px;padding:6px 10px;">🔄 Reiniciar demo</button>
+            </div>
+          </div>
+          <div id="kitchen-orders-mount" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px;"></div>
+        </section>
+
+        <!-- VISTA COCINA: 2. ESCÁNER QR (SOLO CELULAR) -->
+        <section id="view-kitchen-scanner" class="view-anim hidden" style="display:flex;flex-direction:column;gap:14px;">
+          <div>
+            <h2 style="font-size:19px;font-weight:900;color:var(--oce-700);">📷 Escáner QR de Entrega</h2>
+            <p style="font-size:12px;color:var(--muted);">Escanea el código del estudiante o profesor cuando llegue a barra.</p>
+          </div>
+          <div id="mobile-scanner-mount"></div>
+        </section>
+
+        <!-- VISTA COCINA: 3. INVENTARIO RÁPIDO -->
+        <section id="view-kitchen-inventory" class="view-anim hidden" style="display:flex;flex-direction:column;gap:14px;">
+          <div>
+            <h2 style="font-size:19px;font-weight:900;color:var(--oce-700);">📦 Inventario Rápido</h2>
+            <p style="font-size:12px;color:var(--muted);">Cambia la disponibilidad y se reflejará al instante en el menú de alumnos y profesores.</p>
+          </div>
+          <div id="kitchen-inventory-mount" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px;"></div>
+        </section>
+      </main>
+
+      <nav id="mobile-bottom-nav" class="mobile-nav mobile-only"></nav>
+    </div>
+
+    <!-- ZONA 3 (SOLO PC): PANEL DERECHO PERSISTENTE -->
+    <aside class="right-panel desktop-only">
+      <div style="padding:0 18px 12px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;">
+        <h2 id="right-panel-title" style="font-size:14px;font-weight:900;">🛍️ Tu Orden y Seguimiento</h2>
+        <button onclick="clearCart()" id="pc-clear-cart" class="hidden" style="font-size:11.5px;font-weight:700;color:#E11D48;">Vaciar</button>
+      </div>
+      <div class="no-scrollbar" style="flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:16px;">
+        <div id="pc-right-top-mount"></div>
+        <div id="pc-right-bottom-mount"></div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: PERSONALIZAR PRODUCTO                                        -->
+  <!-- ===================================================================== -->
+  <div id="product-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
+        <div style="display:flex;align-items:center;gap:12px;">
+          <div id="modal-emoji" style="width:54px;height:54px;border-radius:16px;background:var(--accent-50);display:flex;align-items:center;justify-content:center;font-size:28px;">☕</div>
+          <div>
+            <h3 id="modal-name" style="font-size:16px;font-weight:900;">Producto</h3>
+            <p id="modal-price" style="font-size:14px;font-weight:800;color:var(--accent-700);margin-top:2px;">$0 MXN</p>
+            <p id="modal-prep" style="font-size:11px;color:var(--muted);">⏱️ 5 min</p>
+          </div>
+        </div>
+        <button onclick="closeProductModal()" style="width:32px;height:32px;border-radius:50%;background:#F1F5F9;font-weight:800;color:#475569;">✕</button>
+      </div>
+
+      <p id="modal-desc" style="font-size:12.5px;color:#475569;margin-top:12px;line-height:1.45;"></p>
+
+      <div style="margin-top:14px;">
+        <label style="display:block;font-size:12px;font-weight:700;margin-bottom:6px;">Notas especiales para cocina (opcional)</label>
+        <input id="modal-notes" type="text" class="role-input" placeholder="Ej. Sin cebolla, leche deslactosada, bien calientito..." />
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">
+          <button type="button" onclick="appendNote('Sin cebolla')" class="badge badge-gray" style="cursor:pointer;">+ Sin cebolla</button>
+          <button type="button" onclick="appendNote('Leche deslactosada')" class="badge badge-gray" style="cursor:pointer;">+ Leche deslactosada</button>
+          <button type="button" onclick="appendNote('Sin crema')" class="badge badge-gray" style="cursor:pointer;">+ Sin crema</button>
+        </div>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:12px;margin-top:18px;">
+        <div style="display:flex;align-items:center;gap:10px;background:#F1F5F9;padding:6px 10px;border-radius:14px;">
+          <button onclick="changeModalQty(-1)" style="width:28px;height:28px;border-radius:8px;background:#fff;font-weight:900;">−</button>
+          <span id="modal-qty" style="font-size:14px;font-weight:900;min-width:18px;text-align:center;">1</span>
+          <button onclick="changeModalQty(1)" style="width:28px;height:28px;border-radius:8px;background:#fff;font-weight:900;">+</button>
+        </div>
+        <button onclick="addModalProductToCart()" class="btn-primary" style="flex:1;">
+          Agregar · <span id="modal-btn-total">$0 MXN</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: CÓDIGO QR GRANDE PARA MOSTRAR EN BARRA                       -->
+  <!-- ===================================================================== -->
+  <div id="big-qr-modal" class="modal-backdrop hidden">
+    <div class="modal-card" style="text-align:center;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span class="badge badge-ok">🎉 ¡Listo para recoger!</span>
+        <button onclick="closeBigQRModal()" style="width:32px;height:32px;border-radius:50%;background:#F1F5F9;font-weight:800;">✕</button>
+      </div>
+      <h3 style="font-size:18px;font-weight:900;margin-top:12px;">Muestra este QR en Barra Rápida</h3>
+      <p style="font-size:12px;color:var(--muted);margin-top:4px;">Cocina lo escaneará para entregar tu pedido al instante.</p>
+      <div id="big-qr-svg" style="width:220px;height:220px;margin:16px auto;padding:12px;border:3px dashed var(--accent-700);border-radius:22px;background:#fff;"></div>
+      <p id="big-qr-folio" style="font-size:20px;font-weight:900;color:var(--accent-700);"></p>
+      <p id="big-qr-owner" style="font-size:12.5px;color:#475569;margin-top:2px;"></p>
+      <button onclick="closeBigQRModal()" class="btn-primary" style="width:100%;margin-top:16px;">Cerrar</button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 3: ALERTA DE ENTREGA EN COCINA AL ESCANEAR QR                   -->
+  <!-- ===================================================================== -->
+  <div id="kitchen-handoff-modal" class="modal-backdrop hidden">
+    <div class="modal-card" style="border-top:6px solid var(--oce-700);">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span class="badge badge-oce" style="font-size:11.5px;padding:5px 10px;">📢 ¡CLIENTE EN BARRA!</span>
+        <button onclick="closeHandoffModal()" style="width:32px;height:32px;border-radius:50%;background:#F1F5F9;font-weight:800;">✕</button>
+      </div>
+      <h3 id="handoff-title" style="font-size:20px;font-weight:900;color:#0F172A;margin-top:10px;">Entregar pedido #CAF-101</h3>
+      <div id="handoff-person" style="margin-top:8px;padding:10px 12px;border-radius:14px;background:var(--oce-50);display:flex;align-items:center;justify-content:space-between;"></div>
+
+      <p style="font-size:11.5px;font-weight:800;text-transform:uppercase;color:var(--muted);margin-top:14px;margin-bottom:8px;">Verifica los platillos antes de entregar:</p>
+      <div id="handoff-items" style="display:flex;flex-direction:column;gap:8px;"></div>
+
+      <div style="display:flex;gap:10px;margin-top:18px;">
+        <button onclick="closeHandoffModal()" class="btn-soft" style="flex:1;">Cancelar</button>
+        <button onclick="confirmKitchenDelivery()" class="btn-primary" style="flex:2;background:#15803D;">
+          ✅ Confirmar entrega del pedido
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- LÓGICA JAVASCRIPT Y SINCRONIZACIÓN EN TIEMPO REAL                     -->
+  <!-- ===================================================================== -->
+  <script>
+    const STORAGE_KEY = 'cafe_app_upslp_realtime_v2';
+    const SESSION_KEY = 'cafe_app_upslp_session_v2';
+
+    const CATEGORIES = ['Todo', 'Desayunos', 'Comida', 'Bebidas', 'Snacks'];
+
+    // Credenciales oficiales guardadas
+    const VALID_ACCOUNTS = [
+      {
+        role: 'student',
+        userKey: '183361',
+        passKey: '183361',
+        caseSensitive: true,
+        displayName: 'Alumno UPSLP',
+        detail: 'Matrícula 183361',
+        fullTitle: 'Alumno UPSLP · Matrícula 183361'
+      },
+      {
+        role: 'professor',
+        userKey: 'david',
+        passKey: 'david',
+        caseSensitive: false,
+        displayName: 'Prof. David',
+        detail: 'Docente UPSLP · Horario Corrido',
+        fullTitle: 'Prof. David · Docente UPSLP · Horario Corrido'
+      },
+      {
+        role: 'kitchen',
+        userKey: 'chef',
+        passKey: 'chef',
+        caseSensitive: false,
+        displayName: 'Chef',
+        detail: 'Cocina y Barra QR UPSLP',
+        fullTitle: 'Chef · Cocina y Barra QR UPSLP'
+      }
+    ];
+
+    const DEFAULT_MENU = [
+      { id: 1, name: 'Café Americano', category: 'Bebidas', price: 32, prepTime: '3 min', status: 'available', emoji: '☕', bg: '#E0F7FA', desc: 'Café de grano recién molido, 12 oz. Ideal para empezar el día.' },
+      { id: 2, name: 'Latte Vainilla', category: 'Bebidas', price: 48, prepTime: '5 min', status: 'available', emoji: '🥛', bg: '#F3E8FF', desc: 'Espresso doble con leche vaporizada y toque de vainilla.' },
+      { id: 3, name: 'Jugo Natural de Naranja', category: 'Bebidas', price: 34, prepTime: '3 min', status: 'available', emoji: '🍊', bg: '#E3F2FD', desc: 'Exprimido al momento, 500 ml bien frío.' },
+      { id: 4, name: 'Licuado de Fresa', category: 'Bebidas', price: 42, prepTime: '4 min', status: 'low', emoji: '🍓', bg: '#F3E8FF', desc: 'Leche fresca licuada con fresas naturales y toque de miel.' },
+      { id: 5, name: 'Chilaquiles Verdes con Pollo', category: 'Desayunos', price: 68, prepTime: '8 min', status: 'available', emoji: '🍲', bg: '#E0F7FA', desc: 'Totopos crujientes en salsa verde casera, pollo, crema y queso.' },
+      { id: 6, name: 'Molletes Gratinados', category: 'Desayunos', price: 46, prepTime: '6 min', status: 'available', emoji: '🥖', bg: '#E3F2FD', desc: 'Bolillo dorado con frijoles refritos, queso manchego y pico de gallo.' },
+      { id: 7, name: 'Croissant Jamón y Queso', category: 'Desayunos', price: 45, prepTime: '4 min', status: 'low', emoji: '🥐', bg: '#F3E8FF', desc: 'Croissant mantequilloso con jamón de pavo y queso derretido.' },
+      { id: 8, name: 'Sándwich Club UPSLP', category: 'Comida', price: 58, prepTime: '6 min', status: 'available', emoji: '🥪', bg: '#E0F7FA', desc: 'Triple piso con pechuga de pavo, queso, tocino y aguacate.' },
+      { id: 9, name: 'Baguette de Pollo Chipotle', category: 'Comida', price: 65, prepTime: '7 min', status: 'available', emoji: '🥖', bg: '#E3F2FD', desc: 'Pan artesanal con pollo a la plancha, lechuga y aderezo chipotle.' },
+      { id: 10, name: 'Ensalada César con Pollo', category: 'Snacks', price: 62, prepTime: '5 min', status: 'out', emoji: '🥗', bg: '#F1F5F9', desc: 'Lechuga orejona, crutones, parmesano y pechuga asada.' }
+    ];
+
+    const ORDER_STEPS = [
+      { key: 0, title: 'Pedido enviado', subtitle: 'Esperando confirmación de la cafetería UPSLP.', emoji: '📤', eta: '~9 min' },
+      { key: 1, title: 'Recibido en cafetería', subtitle: 'Cocina aceptó tu orden.', emoji: '📩', eta: '~7 min' },
+      { key: 2, title: 'En preparación', subtitle: 'Chef está preparando tus platillos y bebidas.', emoji: '👨‍🍳', eta: '~4 min' },
+      { key: 3, title: '¡Listo para recoger!', subtitle: 'Pasa a Barra Rápida y muestra tu código QR.', emoji: '🎉', eta: '¡Listo!' },
+      { key: 4, title: 'Entregado', subtitle: 'Pedido escaneado y entregado. ¡Buen provecho!', emoji: '✅', eta: 'Completado' }
+    ];
+
+    const app = {
+      previewMode: 'auto',
+      layout: 'desktop',
+      role: null,
+      user: { name: '', detail: '', fullTitle: '' },
+      currentTab: 'menu',
+      selectedCategory: 'Todo',
+      pickupTime: 'Lo antes posible (~8 min)',
+      paymentMethod: 'Tarjeta',
+      soundEnabled: true,
+      cart: [],
+      modalProduct: null,
+      modalQty: 1,
+      handoffFolio: null,
+      cameraStream: null,
+      lastSeenEventId: 0
+    };
+
+    let shared = { orders: [], inventory: {}, lastEvent: null };
+    let toastTimer = null;
+
+    // -----------------------------------------------------------------------
+    // 1. INICIO, SPLASH SCREEN Y DISEÑO ADAPTATIVO
+    // -----------------------------------------------------------------------
+    function applyLayout() {
+      const w = window.innerWidth;
+      if (app.previewMode === 'mobile') {
+        app.layout = 'mobile';
+        document.body.setAttribute('data-layout', 'mobile');
+        document.body.setAttribute('data-preview-frame', w >= 900 ? 'true' : 'false');
+      } else if (app.previewMode === 'desktop') {
+        app.layout = 'desktop';
+        document.body.setAttribute('data-layout', 'desktop');
+        document.body.setAttribute('data-preview-frame', 'false');
+      } else {
+        app.layout = w < 900 ? 'mobile' : 'desktop';
+        document.body.setAttribute('data-layout', app.layout);
+        document.body.setAttribute('data-preview-frame', 'false');
+      }
+
+      ['auto', 'mobile', 'desktop'].forEach(m => {
+        document.getElementById(`sw-${m}`).classList.toggle('active', app.previewMode === m);
+      });
+
+      if (app.role) {
+        if (app.layout === 'desktop' && app.currentTab === 'cart') app.currentTab = 'menu';
+        if (app.layout === 'desktop' && app.currentTab === 'kitchen-scanner') app.currentTab = 'kitchen-orders';
+        switchTab(app.currentTab);
+      }
+    }
+
+    function setPreviewMode(mode) {
+      app.previewMode = mode;
+      applyLayout();
+    }
+
+    window.addEventListener('resize', applyLayout);
+
+    function runSplash(afterCallback) {
+      const splash = document.getElementById('splash-screen');
+      const bar = document.getElementById('splash-progress');
+      splash.classList.remove('splash-hide', 'hidden');
+      bar.classList.remove('animate-loading-bar');
+      void bar.offsetWidth;
+      bar.classList.add('animate-loading-bar');
+
+      setTimeout(() => {
+        splash.classList.add('splash-hide');
+        setTimeout(() => {
+          splash.classList.add('hidden');
+          if (afterCallback) afterCallback();
+        }, 550);
+      }, 2200);
+    }
+
+    function replaySplash() {
+      runSplash();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadSharedState();
+      applyLayout();
+
+      // Restaurar sesión de esta pestaña si existe
+      let savedSession = null;
+      try {
+        const raw = sessionStorage.getItem(SESSION_KEY);
+        if (raw) savedSession = JSON.parse(raw);
+      } catch (e) {}
+
+      runSplash(() => {
+        if (savedSession && savedSession.role) {
+          enterRole(savedSession);
+        } else {
+          document.getElementById('login-screen').classList.remove('hidden');
+        }
+      });
+    });
+
+    // -----------------------------------------------------------------------
+    // 2. PERSISTENCIA Y SINCRONIZACIÓN ENTRE PESTAÑAS (localStorage)
+    // -----------------------------------------------------------------------
+    function loadSharedState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          shared = JSON.parse(raw);
+          if (!shared.inventory) shared.inventory = {};
+          if (!shared.orders) shared.orders = [];
+          return;
+        }
+      } catch (e) {}
+
+      const inv = {};
+      DEFAULT_MENU.forEach(m => { inv[m.id] = m.status; });
+
+      shared = {
+        inventory: inv,
+        lastEvent: null,
+        orders: [
+          {
+            folio: 'CAF-101',
+            role: 'student',
+            customerName: 'Alumno UPSLP',
+            customerDetail: 'Matrícula 183361',
+            items: [
+              { id: 5, name: 'Chilaquiles Verdes con Pollo', price: 68, qty: 1, emoji: '🍲', notes: 'Sin cebolla' },
+              { id: 1, name: 'Café Americano', price: 32, qty: 1, emoji: '☕', notes: '' }
+            ],
+            total: 100,
+            paymentMethod: 'Saldo UPSLP',
+            pickupTime: 'Lo antes posible (~8 min)',
+            step: 3,
+            createdAt: '10:42 AM'
+          },
+          {
+            folio: 'CAF-102',
+            role: 'professor',
+            customerName: 'Prof. David',
+            customerDetail: 'Docente UPSLP · Horario Corrido',
+            items: [
+              { id: 2, name: 'Latte Vainilla', price: 48, qty: 1, emoji: '🥛', notes: 'Leche deslactosada' },
+              { id: 7, name: 'Croissant Jamón y Queso', price: 45, qty: 1, emoji: '🥐', notes: 'Prioridad entre clases' }
+            ],
+            total: 93,
+            paymentMethod: 'Tarjeta',
+            pickupTime: 'Antes de clase · 11:00 AM',
+            step: 2,
+            createdAt: '10:46 AM'
+          }
+        ]
+      };
+      saveSharedState();
+    }
+
+    function resetDemoData() {
+      try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+      loadSharedState();
+      renderAll();
+      showToast('🔄', 'Datos demo reiniciados', 'Se restauraron los pedidos e inventario iniciales.');
+    }
+
+    function saveSharedState(eventObj = null) {
+      if (eventObj) {
+        shared.lastEvent = { id: Date.now(), ...eventObj };
+        app.lastSeenEventId = shared.lastEvent.id;
+      }
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(shared));
+      } catch (e) {}
+    }
+
+    window.addEventListener('storage', (e) => {
+      if (e.key === STORAGE_KEY && e.newValue) {
+        try {
+          shared = JSON.parse(e.newValue);
+          if (shared.lastEvent && shared.lastEvent.id !== app.lastSeenEventId) {
+            app.lastSeenEventId = shared.lastEvent.id;
+            showToast(shared.lastEvent.icon, shared.lastEvent.title, shared.lastEvent.body);
+            if (app.soundEnabled) playChime();
+          }
+          renderAll();
+        } catch (err) {}
+      }
+    });
+
+    // -----------------------------------------------------------------------
+    // 3. INICIO DE SESIÓN ÚNICO CON VALIDACIÓN EXACTA (183361 / David / Chef)
+    // -----------------------------------------------------------------------
+    function detectAccountByUser(rawUser) {
+      const val = (rawUser || '').trim();
+      if (!val) return null;
+      const lower = val.toLowerCase();
+      return VALID_ACCOUNTS.find(acc =>
+        acc.caseSensitive ? val === acc.userKey : lower === acc.userKey
+      ) || null;
+    }
+
+    function updateLoginPreview() {
+      clearLoginError();
+      const val = document.getElementById('login-user-input').value;
+      const acc = detectAccountByUser(val);
+      const badge = document.getElementById('login-role-badge');
+      const btn = document.getElementById('login-submit-btn');
+      const card = document.getElementById('smart-login-form');
+      const preview = document.getElementById('login-role-preview');
+
+      if (!acc) {
+        badge.className = 'badge badge-gray';
+        badge.textContent = val.trim() ? 'Usuario no reconocido' : 'Esperando usuario...';
+        btn.style.background = '#00796B';
+        card.style.borderColor = '#E2E8F0';
+        preview.style.background = '#F8FAFC';
+        return;
+      }
+
+      if (acc.role === 'student') {
+        badge.className = 'badge badge-sea';
+        badge.textContent = '🎓 Matrícula de Estudiante detectada';
+        btn.style.background = '#00796B';
+        card.style.borderColor = '#B2EBE2';
+        preview.style.background = '#E0F7FA';
+      } else if (acc.role === 'professor') {
+        badge.className = 'badge badge-lav';
+        badge.textContent = '👨‍🏫 Docente detectado';
+        btn.style.background = '#805AD5';
+        card.style.borderColor = '#DCCBFF';
+        preview.style.background = '#F3E8FF';
+      } else {
+        badge.className = 'badge badge-oce';
+        badge.textContent = '👨‍🍳 Acceso a Cocina / Barra detectado';
+        btn.style.background = '#1565C0';
+        card.style.borderColor = '#90CAF9';
+        preview.style.background = '#E3F2FD';
+      }
+    }
+
+    function togglePasswordVisibility() {
+      const inp = document.getElementById('login-pass-input');
+      const btn = document.getElementById('pass-eye-btn');
+      const isPass = inp.type === 'password';
+      inp.type = isPass ? 'text' : 'password';
+      btn.textContent = isPass ? '🙈' : '👁️';
+    }
+
+    function fillQuickCreds(user, pass) {
+      document.getElementById('login-user-input').value = user;
+      document.getElementById('login-pass-input').value = pass;
+      updateLoginPreview();
+      clearLoginError();
+    }
+
+    function showLoginError(msg) {
+      document.getElementById('login-error-text').textContent = msg;
+      document.getElementById('login-error-box').classList.remove('hidden');
+    }
+
+    function clearLoginError() {
+      document.getElementById('login-error-box').classList.add('hidden');
+    }
+
+    function handleSmartLogin(e) {
+      e.preventDefault();
+      const rawUser = document.getElementById('login-user-input').value.trim();
+      const rawPass = document.getElementById('login-pass-input').value.trim();
+
+      if (!rawUser || !rawPass) {
+        showLoginError('Por favor ingresa tu usuario y contraseña.');
+        return;
+      }
+
+      const acc = detectAccountByUser(rawUser);
+      if (!acc) {
+        showLoginError('Usuario no válido. Usa 183361 (Estudiante), David (Profesor) o Chef (Cocina).');
+        return;
+      }
+
+      const passValid = acc.caseSensitive
+        ? rawPass === acc.passKey
+        : rawPass.toLowerCase() === acc.passKey;
+
+      if (!passValid) {
+        showLoginError('Contraseña incorrecta para este usuario.');
+        return;
+      }
+
+      const sessionObj = {
+        role: acc.role,
+        name: acc.displayName,
+        detail: acc.detail,
+        fullTitle: acc.fullTitle
+      };
+
+      try {
+        sessionStorage.setItem(SESSION_KEY, JSON.stringify(sessionObj));
+      } catch (err) {}
+
+      enterRole(sessionObj);
+    }
+
+    function logoutSession() {
+      stopCamera();
+      try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
+      app.role = null;
+      app.cart = [];
+      document.getElementById('app-root').classList.add('hidden');
+      document.getElementById('login-user-input').value = '';
+      document.getElementById('login-pass-input').value = '';
+      updateLoginPreview();
+      clearLoginError();
+      document.getElementById('login-screen').classList.remove('hidden');
+    }
+
+    function enterRole(sessionObj) {
+      app.role = sessionObj.role;
+      app.user = {
+        name: sessionObj.name,
+        detail: sessionObj.detail,
+        fullTitle: sessionObj.fullTitle
+      };
+      document.body.setAttribute('data-role', app.role);
+
+      app.currentTab = app.role === 'kitchen' ? 'kitchen-orders' : 'menu';
+      app.pickupTime = app.role === 'professor'
+        ? 'Prioridad entre clases (~5 min)'
+        : 'Lo antes posible (~8 min)';
+
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('app-root').classList.remove('hidden');
+
+      updateRoleChrome();
+      switchTab(app.currentTab);
+      renderAll();
+    }
+
+    function updateRoleChrome() {
+      const isKitchen = app.role === 'kitchen';
+      const isProf = app.role === 'professor';
+      const icon = isKitchen ? '👨‍🍳' : isProf ? '👨‍🏫' : '🎓';
+      const badgeClass = isKitchen ? 'badge-oce' : isProf ? 'badge-lav' : 'badge-sea';
+      const roleLabel = isKitchen ? 'Chef · Cocina y Barra QR' : isProf ? 'Horario Corrido · Prioridad Docente' : 'Alumno UPSLP · 183361';
+
+      document.getElementById('side-user-icon').textContent = icon;
+      document.getElementById('side-user-name').textContent = app.user.name;
+      document.getElementById('side-user-sub').textContent = app.user.detail;
+
+      document.getElementById('mob-header-title').textContent = app.user.fullTitle;
+      const pill = document.getElementById('mob-role-pill');
+      pill.className = `badge ${badgeClass}`;
+      pill.textContent = `${icon} ${roleLabel}`;
+
+      const kg = document.getElementById('kitchen-greeting-title');
+      if (kg) kg.textContent = `👨‍🍳 ${app.user.fullTitle}`;
+
+      document.getElementById('prof-icon').textContent = icon;
+      document.getElementById('prof-name').textContent = app.user.name;
+      document.getElementById('prof-sub').textContent = app.user.detail;
+      const pb = document.getElementById('prof-badge');
+      pb.className = `badge ${badgeClass}`;
+      pb.textContent = roleLabel;
+
+      document.getElementById('banner-badge').textContent = isProf
+        ? '👨‍🏫 Horario Corrido · Prioridad Docente'
+        : '🎓 Alumno UPSLP · Matrícula 183361';
+
+      document.getElementById('right-panel-title').textContent = isKitchen
+        ? '📷 Escáner QR y Barra'
+        : '🛍️ Tu Orden y Seguimiento';
+
+      buildNavMenus();
+    }
+
+    function buildNavMenus() {
+      const sideNav = document.getElementById('desktop-side-nav');
+      const mobNav = document.getElementById('mobile-bottom-nav');
+
+      if (app.role === 'kitchen') {
+        const pendingCount = shared.orders.filter(o => o.step < 4).length;
+        const readyCount = shared.orders.filter(o => o.step === 3).length;
+
+        sideNav.innerHTML = `
+          <button onclick="switchTab('kitchen-orders')" id="side-kitchen-orders" class="side-btn">
+            <span>📋 Pedidos en Vivo</span>
+            ${pendingCount ? `<span class="badge badge-oce">${pendingCount}</span>` : ''}
+          </button>
+          <button onclick="switchTab('kitchen-inventory')" id="side-kitchen-inventory" class="side-btn">
+            <span>📦 Inventario Rápido</span>
+          </button>
+        `;
+        mobNav.innerHTML = `
+          <button onclick="switchTab('kitchen-orders')" id="mob-kitchen-orders">
+            <span style="font-size:18px;">📋</span><span>Pedidos (${pendingCount})</span>
+          </button>
+          <button onclick="switchTab('kitchen-scanner')" id="mob-kitchen-scanner">
+            <span style="font-size:18px;">📷</span><span>Escáner QR ${readyCount ? `(${readyCount})` : ''}</span>
+          </button>
+          <button onclick="switchTab('kitchen-inventory')" id="mob-kitchen-inventory">
+            <span style="font-size:18px;">📦</span><span>Inventario</span>
+          </button>
+        `;
+      } else {
+        const cartQty = app.cart.reduce((s, i) => s + i.qty, 0);
+        const myActive = getMyActiveOrder();
+        sideNav.innerHTML = `
+          <button onclick="switchTab('menu')" id="side-menu" class="side-btn"><span>🍽️ Menú UPSLP</span></button>
+          <button onclick="switchTab('order')" id="side-order" class="side-btn">
+            <span>🛵 Seguimiento</span>
+            ${myActive ? `<span class="badge badge-lav">En vivo</span>` : ''}
+          </button>
+          <button onclick="switchTab('profile')" id="side-profile" class="side-btn"><span>⚙️ Perfil y Ajustes</span></button>
+        `;
+        mobNav.innerHTML = `
+          <button onclick="switchTab('menu')" id="mob-menu"><span style="font-size:18px;">🍽️</span><span>Menú</span></button>
+          <button onclick="switchTab('order')" id="mob-order"><span style="font-size:18px;">🛵</span><span>Pedido${myActive ? ' •' : ''}</span></button>
+          <button onclick="switchTab('cart')" id="mob-cart"><span style="font-size:18px;">🛒</span><span>Carrito${cartQty ? ` (${cartQty})` : ''}</span></button>
+          <button onclick="switchTab('profile')" id="mob-profile"><span style="font-size:18px;">👤</span><span>Perfil</span></button>
+        `;
+      }
+      highlightActiveNav();
+    }
+
+    function switchTab(tab) {
+      app.currentTab = tab;
+      const allViews = ['menu', 'cart', 'order', 'profile', 'kitchen-orders', 'kitchen-scanner', 'kitchen-inventory'];
+      allViews.forEach(v => {
+        document.getElementById(`view-${v}`).classList.toggle('hidden', v !== tab);
+      });
+      highlightActiveNav();
+      document.getElementById('main-scroll').scrollTop = 0;
+      renderAll();
+    }
+
+    function highlightActiveNav() {
+      document.querySelectorAll('.side-btn, .mobile-nav button').forEach(b => b.classList.remove('active'));
+      const s = document.getElementById(`side-${app.currentTab}`);
+      const m = document.getElementById(`mob-${app.currentTab}`);
+      if (s) s.classList.add('active');
+      if (m) m.classList.add('active');
+    }
+
+    function renderAll() {
+      if (!app.role) return;
+      buildNavMenus();
+      if (app.role === 'kitchen') {
+        renderKitchenOrders();
+        renderKitchenInventory();
+        renderScannerPanels();
+        document.getElementById('pc-clear-cart').classList.add('hidden');
+      } else {
+        renderCategories();
+        renderMenu();
+        renderCartPanels();
+        renderTrackerPanels();
+        renderProfileHistory();
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // 4. MENÚ DIGITAL (ESTUDIANTE / PROFESOR)
+    // -----------------------------------------------------------------------
+    function getItemStatus(id) {
+      return shared.inventory[id] || 'available';
+    }
+
+    function renderCategories() {
+      document.getElementById('category-pills').innerHTML = CATEGORIES.map(c => `
+        <button onclick="selectCategory('${c}')" class="cat-pill ${c === app.selectedCategory ? 'active' : ''}">${c}</button>
+      `).join('');
+    }
+
+    function selectCategory(c) {
+      app.selectedCategory = c;
+      renderCategories();
+      renderMenu();
+    }
+
+    function renderMenu() {
+      const q = (document.getElementById('search-input').value || '').trim().toLowerCase();
+      const box = document.getElementById('menu-container');
+      const items = DEFAULT_MENU.filter(i =>
+        (app.selectedCategory === 'Todo' || i.category === app.selectedCategory) &&
+        (i.name.toLowerCase().includes(q) || i.desc.toLowerCase().includes(q))
+      );
+
+      if (!items.length) {
+        box.className = '';
+        box.innerHTML = `<div class="card" style="padding:28px;text-align:center;"><p style="font-size:24px;">🔎</p><p style="font-size:13px;font-weight:700;margin-top:6px;">No encontramos "${q}"</p></div>`;
+        return;
+      }
+
+      const isPC = app.layout === 'desktop';
+      box.className = isPC ? 'menu-grid-desktop' : 'menu-list-mobile';
+
+      box.innerHTML = items.map(item => {
+        const st = getItemStatus(item.id);
+        const isOut = st === 'out';
+        const badge = isOut
+          ? `<span class="badge badge-gray">Agotado</span>`
+          : st === 'low'
+            ? `<span class="badge badge-warn">Últimos 3</span>`
+            : `<span class="badge badge-sea">Disponible</span>`;
+
+        if (isPC) {
+          return `
+            <div class="card" style="overflow:hidden;display:flex;flex-direction:column;opacity:${isOut ? 0.58 : 1};">
+              <div style="height:104px;background:${item.bg};display:flex;align-items:center;justify-content:center;position:relative;">
+                <span style="font-size:46px;">${item.emoji}</span>
+                <div style="position:absolute;top:10px;left:10px;">${badge}</div>
+                <span style="position:absolute;top:10px;right:10px;font-size:10.5px;font-weight:700;background:rgba(255,255,255,0.9);padding:2px 8px;border-radius:999px;">⏱️ ${item.prepTime}</span>
+              </div>
+              <div style="padding:14px;flex:1;display:flex;flex-direction:column;justify-content:space-between;">
+                <div>
+                  <h4 style="font-size:14px;font-weight:800;line-height:1.25;">${item.name}</h4>
+                  <p style="font-size:11.5px;color:var(--muted);margin-top:4px;line-height:1.35;">${item.desc}</p>
+                </div>
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-top:14px;padding-top:10px;border-top:1px solid #F1F5F9;">
+                  <span style="font-size:15px;font-weight:900;color:var(--accent-700);">$${item.price} <small style="font-size:10px;color:var(--muted);">MXN</small></span>
+                  <button ${isOut ? 'disabled' : `onclick="openProductModal(${item.id})"`} class="btn-primary" style="padding:7px 12px;font-size:12px;${isOut ? 'background:#CBD5E1;cursor:not-allowed;' : ''}">
+                    ${isOut ? 'Agotado' : '+ Agregar'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="card" style="padding:12px;display:flex;align-items:center;gap:12px;opacity:${isOut ? 0.58 : 1};">
+            <div style="width:62px;height:62px;border-radius:16px;background:${item.bg};display:flex;align-items:center;justify-content:center;font-size:30px;flex-shrink:0;">${item.emoji}</div>
+            <div style="flex:1;min-width:0;">
+              <div style="display:flex;align-items:center;gap:6px;">${badge}<span style="font-size:10px;color:var(--muted);">⏱️ ${item.prepTime}</span></div>
+              <h4 style="font-size:13.5px;font-weight:800;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${item.name}</h4>
+              <div style="display:flex;align-items:center;justify-content:space-between;margin-top:6px;">
+                <span style="font-size:14px;font-weight:900;color:var(--accent-700);">$${item.price} MXN</span>
+                <button ${isOut ? 'disabled' : `onclick="openProductModal(${item.id})"`} class="btn-primary" style="padding:6px 12px;font-size:11.5px;${isOut ? 'background:#CBD5E1;cursor:not-allowed;' : ''}">
+                  ${isOut ? 'Agotado' : '+ Agregar'}
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // -----------------------------------------------------------------------
+    // 5. MODAL PRODUCTO Y CARRITO
+    // -----------------------------------------------------------------------
+    function openProductModal(id) {
+      const p = DEFAULT_MENU.find(x => x.id === id);
+      if (!p || getItemStatus(id) === 'out') return;
+      app.modalProduct = p;
+      app.modalQty = 1;
+      document.getElementById('modal-emoji').textContent = p.emoji;
+      document.getElementById('modal-name').textContent = p.name;
+      document.getElementById('modal-price').textContent = `$${p.price} MXN`;
+      document.getElementById('modal-prep').textContent = `⏱️ Preparación: ${p.prepTime}`;
+      document.getElementById('modal-desc').textContent = p.desc;
+      document.getElementById('modal-notes').value = '';
+      updateModalQty();
+      document.getElementById('product-modal').classList.remove('hidden');
+    }
+
+    function closeProductModal() {
+      document.getElementById('product-modal').classList.add('hidden');
+      app.modalProduct = null;
+    }
+
+    function appendNote(t) {
+      const inp = document.getElementById('modal-notes');
+      inp.value = inp.value ? `${inp.value}, ${t}` : t;
+    }
+
+    function changeModalQty(d) {
+      const n = app.modalQty + d;
+      if (n >= 1 && n <= 10) {
+        app.modalQty = n;
+        updateModalQty();
+      }
+    }
+
+    function updateModalQty() {
+      document.getElementById('modal-qty').textContent = app.modalQty;
+      document.getElementById('modal-btn-total').textContent = `$${app.modalProduct.price * app.modalQty} MXN`;
+    }
+
+    function addModalProductToCart() {
+      if (!app.modalProduct) return;
+      const notes = document.getElementById('modal-notes').value.trim();
+      const ex = app.cart.find(c => c.id === app.modalProduct.id && c.notes === notes);
+      if (ex) ex.qty += app.modalQty;
+      else app.cart.push({ id: app.modalProduct.id, name: app.modalProduct.name, price: app.modalProduct.price, emoji: app.modalProduct.emoji, qty: app.modalQty, notes });
+      const label = `${app.modalQty}x ${app.modalProduct.name}`;
+      closeProductModal();
+      renderAll();
+      showToast('🛒', 'Agregado al carrito', label);
+    }
+
+    function updateCartQty(idx, d) {
+      app.cart[idx].qty += d;
+      if (app.cart[idx].qty <= 0) app.cart.splice(idx, 1);
+      renderAll();
+    }
+
+    function clearCart() {
+      app.cart = [];
+      renderAll();
+    }
+
+    function setPaymentMethod(m) {
+      app.paymentMethod = m;
+      renderCartPanels();
+    }
+
+    function setPickupTime(v) {
+      app.pickupTime = v;
+      renderCartPanels();
+    }
+
+    function buildCartHTML() {
+      if (!app.cart.length) {
+        return `
+          <div class="card" style="padding:22px;text-align:center;background:#F8FAFC;">
+            <div style="font-size:28px;">🛒</div>
+            <p style="font-size:13px;font-weight:800;margin-top:6px;">Tu carrito está vacío</p>
+            <p style="font-size:11.5px;color:var(--muted);margin-top:2px;">Agrega productos del menú para pedir sin filas.</p>
+          </div>
+        `;
+      }
+
+      const subtotal = app.cart.reduce((s, i) => s + i.price * i.qty, 0);
+      const list = app.cart.map((i, idx) => `
+        <div class="card" style="padding:10px 12px;display:flex;align-items:center;gap:10px;">
+          <span style="font-size:22px;">${i.emoji}</span>
+          <div style="flex:1;min-width:0;">
+            <p style="font-size:12.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${i.name}</p>
+            ${i.notes ? `<p style="font-size:10.5px;color:var(--lav-600);">📝 ${i.notes}</p>` : ''}
+            <p style="font-size:12px;font-weight:800;color:var(--accent-700);">$${i.price * i.qty} MXN</p>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;background:#F1F5F9;padding:4px 6px;border-radius:10px;">
+            <button onclick="updateCartQty(${idx},-1)" style="width:22px;height:22px;border-radius:6px;background:#fff;font-weight:800;">−</button>
+            <span style="font-size:12px;font-weight:800;">${i.qty}</span>
+            <button onclick="updateCartQty(${idx},1)" style="width:22px;height:22px;border-radius:6px;background:#fff;font-weight:800;">+</button>
+          </div>
+        </div>
+      `).join('');
+
+      const pays = ['Tarjeta', 'Apple/Google Pay', 'Saldo UPSLP'].map(p => `
+        <button onclick="setPaymentMethod('${p}')" style="padding:8px 6px;border-radius:12px;font-size:11px;font-weight:700;border:${app.paymentMethod === p ? '2px solid var(--accent-700)' : '1px solid var(--border)'};background:${app.paymentMethod === p ? 'var(--accent-50)' : '#fff'};color:${app.paymentMethod === p ? 'var(--accent-700)' : '#475569'};">
+          ${p}
+        </button>
+      `).join('');
+
+      return `
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          ${list}
+          <div style="background:var(--oce-50);padding:10px 12px;border-radius:14px;">
+            <label style="font-size:10.5px;font-weight:800;color:var(--oce-700);display:block;margin-bottom:4px;">
+              ${app.role === 'professor' ? 'RECOLECCIÓN ENTRE CLASES (PRIORIDAD DOCENTE)' : 'HORA ESTIMADA · BARRA RÁPIDA UPSLP'}
+            </label>
+            <select onchange="setPickupTime(this.value)" class="role-input" style="background:#fff;padding:8px 10px;font-size:12px;">
+              ${app.role === 'professor' ? `<option ${app.pickupTime === 'Prioridad entre clases (~5 min)' ? 'selected' : ''}>Prioridad entre clases (~5 min)</option>` : ''}
+              <option ${app.pickupTime === 'Lo antes posible (~8 min)' ? 'selected' : ''}>Lo antes posible (~8 min)</option>
+              <option ${app.pickupTime === 'Antes de clase · 10:00 AM' ? 'selected' : ''}>Antes de clase · 10:00 AM</option>
+              <option ${app.pickupTime === 'Antes de clase · 11:00 AM' ? 'selected' : ''}>Antes de clase · 11:00 AM</option>
+              <option ${app.pickupTime === 'Antes de clase · 12:00 PM' ? 'selected' : ''}>Antes de clase · 12:00 PM</option>
+              <option ${app.pickupTime === 'Antes de clase · 1:00 PM' ? 'selected' : ''}>Antes de clase · 1:00 PM</option>
+            </select>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">${pays}</div>
+          <div class="card" style="padding:14px;background:#F8FAFC;">
+            <div style="display:flex;justify-content:space-between;font-size:14px;font-weight:900;">
+              <span>Total</span><span>$${subtotal} MXN</span>
+            </div>
+            <button onclick="confirmOrder()" class="btn-primary" style="width:100%;margin-top:10px;">
+              Confirmar pedido · $${subtotal} MXN 🚀
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCartPanels() {
+      const html = buildCartHTML();
+      document.getElementById('mobile-cart-mount').innerHTML = html;
+      document.getElementById('pc-right-bottom-mount').innerHTML = html;
+      const has = app.cart.length > 0;
+      document.getElementById('mob-clear-cart').classList.toggle('hidden', !has);
+      document.getElementById('pc-clear-cart').classList.toggle('hidden', !has);
+    }
+
+    // -----------------------------------------------------------------------
+    // 6. CONFIRMAR PEDIDO Y SEGUIMIENTO EN 5 PASOS
+    // -----------------------------------------------------------------------
+    function confirmOrder() {
+      if (!app.cart.length) return;
+      const total = app.cart.reduce((s, i) => s + i.price * i.qty, 0);
+      const nextNum = 103 + shared.orders.length;
+      const order = {
+        folio: `CAF-${nextNum}`,
+        role: app.role,
+        customerName: app.user.name,
+        customerDetail: app.user.detail,
+        items: [...app.cart],
+        total,
+        paymentMethod: app.paymentMethod,
+        pickupTime: app.pickupTime,
+        step: 0,
+        createdAt: new Date().toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })
+      };
+      shared.orders.unshift(order);
+      app.cart = [];
+      saveSharedState({
+        icon: '🆕',
+        title: `Nuevo pedido #${order.folio}`,
+        body: `${order.customerName} (${order.customerDetail}) envió una orden de $${order.total} MXN.`
+      });
+      showToast('📤', `Pedido #${order.folio} enviado`, 'Esperando confirmación de Cocina.');
+      if (app.soundEnabled) playChime();
+      if (app.layout === 'mobile') switchTab('order');
+      else renderAll();
+    }
+
+    function getMyOrders() {
+      return shared.orders.filter(o => o.role === app.role && o.customerName === app.user.name);
+    }
+
+    function getMyActiveOrder() {
+      const mine = getMyOrders();
+      return mine.find(o => o.step < 4) || mine[0] || null;
+    }
+
+    function buildTrackerHTML(compact = false) {
+      const o = getMyActiveOrder();
+      if (!o) {
+        if (compact) return '';
+        return `
+          <div class="card" style="padding:28px;text-align:center;">
+            <div style="font-size:34px;">🛵</div>
+            <h3 style="font-size:15px;font-weight:800;margin-top:8px;">Aún no tienes un pedido activo</h3>
+            <p style="font-size:12px;color:var(--muted);margin-top:4px;">Agrega platillos del menú y confirma para ver el seguimiento en vivo.</p>
+            <button onclick="switchTab('menu')" class="btn-primary" style="margin-top:12px;">Ir al Menú</button>
+          </div>
+        `;
+      }
+
+      const st = ORDER_STEPS[o.step];
+      const isReady = o.step === 3;
+      const bars = ORDER_STEPS.map((_, idx) => `
+        <div style="height:6px;border-radius:99px;background:${idx <= o.step ? '#fff' : 'rgba(255,255,255,0.3)'};"></div>
+      `).join('');
+
+      const timeline = ORDER_STEPS.map((s, idx) => {
+        const done = idx < o.step;
+        const curr = idx === o.step;
+        const bg = done ? '#4DB6AC' : curr ? 'var(--accent-700)' : '#E2E8F0';
+        const fg = done || curr ? '#fff' : '#94A3B8';
+        return `
+          <div style="display:flex;align-items:flex-start;gap:10px;">
+            <div style="width:26px;height:26px;border-radius:50%;background:${bg};color:${fg};display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;flex-shrink:0;">${done ? '✓' : s.emoji}</div>
+            <div>
+              <p style="font-size:12.5px;font-weight:${curr ? '900' : '600'};color:${curr ? '#0F172A' : done ? '#334155' : '#94A3B8'};">${s.title}</p>
+              ${!compact ? `<p style="font-size:11px;color:var(--muted);">${s.subtitle}</p>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      return `
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div style="border-radius:22px;padding:16px;color:#fff;background:linear-gradient(135deg,var(--accent-700),var(--oce-700));box-shadow:var(--shadow-sm);">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span style="font-size:11px;font-weight:800;background:rgba(255,255,255,0.22);padding:3px 10px;border-radius:999px;">#${o.folio}</span>
+              <span style="font-size:11px;font-weight:800;background:#fff;color:var(--accent-700);padding:3px 10px;border-radius:999px;">⏱️ ${st.eta}</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:12px;margin-top:12px;">
+              <div style="width:46px;height:46px;border-radius:14px;background:rgba(255,255,255,0.2);display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0;">${st.emoji}</div>
+              <div>
+                <h3 style="font-size:16px;font-weight:900;line-height:1.2;">${st.title}</h3>
+                <p style="font-size:11.5px;opacity:0.92;margin-top:2px;">${st.subtitle}</p>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:14px;">${bars}</div>
+          </div>
+
+          ${isReady ? `
+            <div class="card" style="padding:16px;text-align:center;border:2px solid #16A34A;background:#F0FDF4;">
+              <span class="badge badge-ok">🎉 ¡TU PEDIDO YA ESTÁ LISTO!</span>
+              <p style="font-size:12.5px;font-weight:800;margin-top:8px;color:#14532D;">Pasa a Barra Rápida y muestra este QR para que cocina te entregue:</p>
+              <div style="width:132px;height:132px;margin:10px auto;padding:8px;background:#fff;border-radius:16px;border:2px dashed #16A34A;">
+                ${generateQRCodeSVG(o.folio)}
+              </div>
+              <p style="font-size:14px;font-weight:900;color:#15803D;">#${o.folio}</p>
+              <button onclick="openBigQRModal('${o.folio}')" class="btn-primary" style="width:100%;margin-top:10px;background:#15803D;">
+                🔍 Mostrar QR para escanear en barra
+              </button>
+            </div>
+          ` : ''}
+
+          <div class="card" style="padding:15px;display:flex;flex-direction:column;gap:10px;">
+            ${timeline}
+            ${!isReady && o.step < 4 ? `
+              <div style="border-top:1px solid #F1F5F9;padding-top:10px;display:flex;align-items:center;justify-content:space-between;">
+                <span style="font-size:11.5px;font-weight:700;color:var(--muted);">Folio #${o.folio} · $${o.total} MXN</span>
+                <button onclick="openBigQRModal('${o.folio}')" class="btn-soft">Ver QR</button>
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderTrackerPanels() {
+      document.getElementById('main-tracker-mount').innerHTML = buildTrackerHTML(false);
+      document.getElementById('pc-right-top-mount').innerHTML = buildTrackerHTML(true);
+    }
+
+    function openBigQRModal(folio) {
+      const o = shared.orders.find(x => x.folio === folio);
+      if (!o) return;
+      document.getElementById('big-qr-svg').innerHTML = generateQRCodeSVG(o.folio);
+      document.getElementById('big-qr-folio').textContent = `#${o.folio}`;
+      document.getElementById('big-qr-owner').textContent = `${o.customerName} · ${o.customerDetail}`;
+      document.getElementById('big-qr-modal').classList.remove('hidden');
+    }
+
+    function closeBigQRModal() {
+      document.getElementById('big-qr-modal').classList.add('hidden');
+    }
+
+    function renderProfileHistory() {
+      const list = getMyOrders();
+      const box = document.getElementById('profile-history-mount');
+      if (!list.length) {
+        box.innerHTML = `<p style="font-size:12px;color:var(--muted);text-align:center;">Sin pedidos registrados aún.</p>`;
+        return;
+      }
+      box.innerHTML = list.map(o => `
+        <div style="padding:10px 12px;border-radius:14px;background:#F8FAFC;border:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <div>
+            <p style="font-size:12.5px;font-weight:800;">#${o.folio} · $${o.total} MXN</p>
+            <p style="font-size:11px;color:var(--muted);">${o.items.length} producto(s) · ${o.createdAt}</p>
+          </div>
+          <span class="badge badge-oce">${ORDER_STEPS[o.step].title}</span>
+        </div>
+      `).join('');
+    }
+
+    // -----------------------------------------------------------------------
+    // 7. PANEL DE COCINA / CHEF
+    // -----------------------------------------------------------------------
+    function renderKitchenOrders() {
+      const mount = document.getElementById('kitchen-orders-mount');
+      const stats = document.getElementById('kitchen-stats-pills');
+
+      const cPending = shared.orders.filter(o => o.step === 0).length;
+      const cPrep = shared.orders.filter(o => o.step === 1 || o.step === 2).length;
+      const cReady = shared.orders.filter(o => o.step === 3).length;
+      const cDone = shared.orders.filter(o => o.step === 4).length;
+
+      stats.innerHTML = `
+        <span class="badge badge-warn">Nuevos: ${cPending}</span>
+        <span class="badge badge-oce">En preparación: ${cPrep}</span>
+        <span class="badge badge-ok">Listos en barra: ${cReady}</span>
+        <span class="badge badge-gray">Entregados: ${cDone}</span>
+      `;
+
+      if (!shared.orders.length) {
+        mount.innerHTML = `<div class="card" style="padding:28px;text-align:center;">No hay pedidos todavía.</div>`;
+        return;
+      }
+
+      mount.innerHTML = shared.orders.map(o => {
+        const isProf = o.role === 'professor';
+        const roleBadge = isProf
+          ? `<span class="badge badge-lav">👨‍🏫 Profesor</span>`
+          : `<span class="badge badge-sea">🎓 Estudiante</span>`;
+        const st = ORDER_STEPS[o.step];
+
+        let actionBtn = '';
+        if (o.step === 0) {
+          actionBtn = `<button onclick="kitchenAdvanceOrder('${o.folio}', 1)" class="btn-primary" style="width:100%;background:var(--oce-700);">📩 Recibir pedido</button>`;
+        } else if (o.step === 1) {
+          actionBtn = `<button onclick="kitchenAdvanceOrder('${o.folio}', 2)" class="btn-primary" style="width:100%;background:#D97706;">👨‍🍳 Preparar</button>`;
+        } else if (o.step === 2) {
+          actionBtn = `<button onclick="kitchenAdvanceOrder('${o.folio}', 3)" class="btn-primary" style="width:100%;background:#15803D;">🎉 ¡Marcar Listo!</button>`;
+        } else if (o.step === 3) {
+          actionBtn = `<button onclick="processScannedQR('${o.folio}')" class="btn-soft" style="width:100%;background:#DCFCE7;color:#15803D;">📷 Escanear QR y Entregar</button>`;
+        } else {
+          actionBtn = `<div style="text-align:center;font-size:12px;font-weight:800;color:#15803D;padding:6px;">✅ Entregado correctamente</div>`;
+        }
+
+        const itemsHtml = o.items.map(i => `
+          <div style="display:flex;justify-content:space-between;font-size:12.5px;padding:4px 0;border-bottom:1px dashed #F1F5F9;">
+            <div>
+              <strong>${i.qty}x ${i.name}</strong>
+              ${i.notes ? `<div style="font-size:11px;color:#B45309;font-weight:600;">📝 ${i.notes}</div>` : ''}
+            </div>
+            <span style="color:var(--muted);font-weight:700;">$${i.price * i.qty}</span>
+          </div>
+        `).join('');
+
+        return `
+          <div class="card" style="padding:16px;display:flex;flex-direction:column;gap:10px;border-top:4px solid ${o.step === 3 ? '#16A34A' : o.step === 4 ? '#94A3B8' : 'var(--oce-700)'};opacity:${o.step === 4 ? 0.72 : 1};">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+              <span style="font-size:15px;font-weight:900;color:#0F172A;">#${o.folio}</span>
+              ${roleBadge}
+            </div>
+            <div>
+              <p style="font-size:13px;font-weight:800;">${o.customerName}</p>
+              <p style="font-size:11px;color:var(--muted);">${o.customerDetail} · 🕒 ${o.createdAt}</p>
+            </div>
+            <div style="background:#F8FAFC;border-radius:12px;padding:8px 10px;">${itemsHtml}</div>
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;">
+              <span class="badge badge-oce">${st.emoji} ${st.title}</span>
+              <strong>$${o.total} MXN</strong>
+            </div>
+            <div style="margin-top:auto;">${actionBtn}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function kitchenAdvanceOrder(folio, nextStep) {
+      const o = shared.orders.find(x => x.folio === folio);
+      if (!o) return;
+      o.step = nextStep;
+      const st = ORDER_STEPS[nextStep];
+      saveSharedState({
+        icon: st.emoji,
+        title: `Pedido #${o.folio}: ${st.title}`,
+        body: st.subtitle
+      });
+      showToast(st.emoji, `#${o.folio} actualizado`, st.title);
+      if (app.soundEnabled) playChime();
+      renderAll();
+    }
+
+    // -----------------------------------------------------------------------
+    // 8. ESCÁNER QR DE ENTREGA (BARRA)
+    // -----------------------------------------------------------------------
+    function buildScannerHTML() {
+      const readyOrders = shared.orders.filter(o => o.step === 3);
+      const quickBtns = readyOrders.length
+        ? readyOrders.map(o => `
+            <button onclick="processScannedQR('${o.folio}')" class="btn-soft" style="width:100%;display:flex;justify-content:space-between;align-items:center;background:#DCFCE7;color:#15803D;padding:10px 12px;">
+              <span>📷 Simular escaneo <strong>#${o.folio}</strong></span>
+              <span style="font-size:11px;">${o.customerDetail}</span>
+            </button>
+          `).join('')
+        : `<p style="font-size:11.5px;color:var(--muted);text-align:center;padding:8px;">No hay pedidos en estado "¡Listo para recoger!" ahora.</p>`;
+
+      return `
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div class="scanner-visor">
+            <video id="qr-camera-video" autoplay playsinline muted class="hidden"></video>
+            <div class="scanner-frame">
+              <div class="scanner-laser"></div>
+            </div>
+            <span style="position:absolute;bottom:10px;font-size:11px;font-weight:700;color:#E2E8F0;z-index:3;">Apunta al código QR del alumno o profesor</span>
+          </div>
+
+          <button onclick="toggleCamera()" id="btn-camera-toggle" class="btn-soft" style="width:100%;">
+            ${app.cameraStream ? '⏹️ Detener cámara' : '🎥 Activar cámara real (Opcional)'}
+          </button>
+
+          <div style="display:flex;gap:8px;">
+            <input id="qr-manual-input" type="text" class="role-input" placeholder="Ingresa folio (ej. CAF-101)" />
+            <button onclick="scanManualInput()" class="btn-primary" style="background:var(--oce-700);flex-shrink:0;">Validar</button>
+          </div>
+
+          <div class="card" style="padding:12px;background:#F8FAFC;">
+            <p style="font-size:11px;font-weight:800;text-transform:uppercase;color:var(--oce-700);margin-bottom:8px;">Pedidos listos en barra (Simulador QR):</p>
+            <div style="display:flex;flex-direction:column;gap:6px;">${quickBtns}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderScannerPanels() {
+      const html = buildScannerHTML();
+      document.getElementById('mobile-scanner-mount').innerHTML = html;
+      document.getElementById('pc-right-top-mount').innerHTML = html;
+      document.getElementById('pc-right-bottom-mount').innerHTML = '';
+    }
+
+    function scanManualInput() {
+      const inputs = document.querySelectorAll('#qr-manual-input');
+      let val = '';
+      inputs.forEach(i => { if (i.value.trim()) val = i.value.trim(); });
+      if (!val) {
+        showToast('⚠️', 'Ingresa un folio', 'Escribe o escanea un código como CAF-101.');
+        return;
+      }
+      processScannedQR(val.replace('#', '').toUpperCase());
+    }
+
+    function processScannedQR(folioClean) {
+      const o = shared.orders.find(x => x.folio.toUpperCase() === folioClean.toUpperCase());
+      if (!o) {
+        showToast('❌', 'Código QR no encontrado', `No existe ningún pedido con folio #${folioClean}.`);
+        return;
+      }
+      if (o.step < 3) {
+        showToast('⏳', `Pedido #${o.folio} aún no está listo`, `Estado actual: ${ORDER_STEPS[o.step].title}.`);
+        return;
+      }
+      if (o.step === 4) {
+        showToast('ℹ️', `Pedido #${o.folio} ya fue entregado`, `Entregado previamente a ${o.customerName}.`);
+        return;
+      }
+
+      app.handoffFolio = o.folio;
+      document.getElementById('handoff-title').textContent = `Entregar pedido #${o.folio}`;
+      const isProf = o.role === 'professor';
+      document.getElementById('handoff-person').innerHTML = `
+        <div>
+          <p style="font-size:14px;font-weight:900;color:#0F172A;">${o.customerName}</p>
+          <p style="font-size:11.5px;color:var(--oce-700);">${o.customerDetail}</p>
+        </div>
+        <span class="badge ${isProf ? 'badge-lav' : 'badge-sea'}">${isProf ? '👨‍🏫 Profesor' : '🎓 Estudiante'}</span>
+      `;
+      document.getElementById('handoff-items').innerHTML = o.items.map(i => `
+        <label class="check-row">
+          <input type="checkbox" checked />
+          <div style="flex:1;">
+            <p style="font-size:13px;font-weight:800;">${i.qty}x ${i.name}</p>
+            ${i.notes ? `<p style="font-size:11.5px;color:#B45309;font-weight:700;">📝 Nota: ${i.notes}</p>` : ''}
+          </div>
+        </label>
+      `).join('');
+
+      document.getElementById('kitchen-handoff-modal').classList.remove('hidden');
+      if (app.soundEnabled) playChime();
+    }
+
+    function closeHandoffModal() {
+      document.getElementById('kitchen-handoff-modal').classList.add('hidden');
+      app.handoffFolio = null;
+    }
+
+    function confirmKitchenDelivery() {
+      if (!app.handoffFolio) return;
+      const folio = app.handoffFolio;
+      closeHandoffModal();
+      kitchenAdvanceOrder(folio, 4);
+    }
+
+    async function toggleCamera() {
+      if (app.cameraStream) {
+        stopCamera();
+        renderScannerPanels();
+        return;
+      }
+      try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          throw new Error('Sin soporte de cámara');
+        }
+        app.cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        document.querySelectorAll('#qr-camera-video').forEach(v => {
+          v.srcObject = app.cameraStream;
+          v.classList.remove('hidden');
+        });
+        document.querySelectorAll('#btn-camera-toggle').forEach(b => b.textContent = '⏹️ Detener cámara');
+        showToast('🎥', 'Cámara activada', 'Usa el campo o los botones de simulación para validar el folio.');
+      } catch (err) {
+        showToast('📷', 'Cámara no disponible', 'Usa el campo de folio o los botones "Simular escaneo QR".');
+      }
+    }
+
+    function stopCamera() {
+      if (app.cameraStream) {
+        app.cameraStream.getTracks().forEach(t => t.stop());
+        app.cameraStream = null;
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // 9. INVENTARIO RÁPIDO (COCINA)
+    // -----------------------------------------------------------------------
+    function renderKitchenInventory() {
+      const mount = document.getElementById('kitchen-inventory-mount');
+      mount.innerHTML = DEFAULT_MENU.map(item => {
+        const st = getItemStatus(item.id);
+        return `
+          <div class="card" style="padding:14px;display:flex;flex-direction:column;gap:10px;">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <span style="font-size:28px;">${item.emoji}</span>
+              <div style="flex:1;min-width:0;">
+                <p style="font-size:13.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${item.name}</p>
+                <p style="font-size:11.5px;color:var(--muted);">$${item.price} MXN · ${item.category}</p>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
+              <button onclick="setInventoryStatus(${item.id},'available')" style="padding:7px 4px;border-radius:10px;font-size:11px;font-weight:700;background:${st === 'available' ? 'var(--sea-700)' : '#F1F5F9'};color:${st === 'available' ? '#fff' : '#475569'};">Disponible</button>
+              <button onclick="setInventoryStatus(${item.id},'low')" style="padding:7px 4px;border-radius:10px;font-size:11px;font-weight:700;background:${st === 'low' ? '#D97706' : '#F1F5F9'};color:${st === 'low' ? '#fff' : '#475569'};">Últimos 3</button>
+              <button onclick="setInventoryStatus(${item.id},'out')" style="padding:7px 4px;border-radius:10px;font-size:11px;font-weight:700;background:${st === 'out' ? '#DC2626' : '#F1F5F9'};color:${st === 'out' ? '#fff' : '#475569'};">Agotado</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function setInventoryStatus(id, status) {
+      shared.inventory[id] = status;
+      const item = DEFAULT_MENU.find(m => m.id === id);
+      const label = status === 'available' ? 'Disponible' : status === 'low' ? 'Últimos 3' : 'Agotado';
+      saveSharedState({
+        icon: '📦',
+        title: 'Inventario actualizado',
+        body: `${item.name} ahora está: ${label}.`
+      });
+      renderAll();
+      showToast('📦', item.name, `Estado cambiado a: ${label}`);
+    }
+
+    // -----------------------------------------------------------------------
+    // 10. UTILIDADES: GENERADOR QR SVG, TOAST Y SONIDO WEB AUDIO API
+    // -----------------------------------------------------------------------
+    function generateQRCodeSVG(seed) {
+      const size = 21;
+      let hash = 0;
+      for (let i = 0; i < seed.length; i++) hash = ((hash << 5) - hash) + seed.charCodeAt(i) | 0;
+      const isFinder = (r, c) => (r < 7 && c < 7) || (r < 7 && c >= size - 7) || (r >= size - 7 && c < 7);
+      let rects = '';
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          if (isFinder(r, c)) continue;
+          if ((Math.abs(Math.sin((r * 31 + c * 17 + hash) * 12.9898) * 43758.5453) % 1) > 0.47) {
+            rects += `<rect x="${c}" y="${r}" width="1" height="1" fill="#0F172A"/>`;
+          }
+        }
+      }
+      const finder = (x, y) => `
+        <rect x="${x}" y="${y}" width="7" height="7" rx="1.2" fill="#00796B"/>
+        <rect x="${x+1}" y="${y+1}" width="5" height="5" rx="0.8" fill="#FFFFFF"/>
+        <rect x="${x+2}" y="${y+2}" width="3" height="3" rx="0.5" fill="#805AD5"/>
+      `;
+      return `<svg viewBox="0 0 ${size} ${size}" style="width:100%;height:100%;" xmlns="http://www.w3.org/2000/svg">${finder(0,0)}${finder(size-7,0)}${finder(0,size-7)}${rects}</svg>`;
+    }
+
+    function toggleSound() {
+      app.soundEnabled = !app.soundEnabled;
+      document.getElementById('sound-toggle').textContent = app.soundEnabled ? '🔊 Activado' : '🔇 Silenciado';
+      if (app.soundEnabled) playChime();
+    }
+
+    function showToast(icon, title, body) {
+      const el = document.getElementById('push-toast');
+      document.getElementById('toast-icon').textContent = icon;
+      document.getElementById('toast-title').textContent = title;
+      document.getElementById('toast-body').textContent = body;
+      el.classList.add('show');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 3800);
+    }
+
+    function playChime() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(587.33, now);
+        osc.frequency.exponentialRampToValueAtTime(880, now + 0.14);
+        gain.gain.setValueAtTime(0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.35);
+      } catch (e) {}
+    }
+  </script>
+</body>
+</html>
